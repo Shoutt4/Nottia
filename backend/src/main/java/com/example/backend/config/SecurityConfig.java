@@ -1,7 +1,5 @@
 package com.example.backend.config;
 
-
-
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -41,10 +39,11 @@ public class SecurityConfig {
         http.csrf(csf -> csf.disable())
                 .cors(cors -> cors.configurationSource(configurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.requestMatchers("/api/auth/**", "/api/email/**", "/api/public/**")
-                        .permitAll()
-                        .anyRequest()
-                        .authenticated())
+                .authorizeHttpRequests(
+                        auth -> auth.requestMatchers("/api/auth/**", "/api/email/**", "/api/public/**", "/ws/**")
+                                .permitAll()
+                                .anyRequest()
+                                .authenticated())
 
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(
                         (request, response, authException) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
