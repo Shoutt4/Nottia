@@ -40,7 +40,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(configurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
-                        auth -> auth.requestMatchers("/api/auth/**", "/api/email/**", "/api/public/**", "/ws/**")
+                        auth -> auth
+                                .requestMatchers("/api/auth/**", "/api/email/**", "/api/public/**", "/ws/**",
+                                        "/actividades/scoket/**")
                                 .permitAll()
                                 .anyRequest()
                                 .authenticated())
