@@ -1,10 +1,12 @@
 package com.example.backend.controller.actividad;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,5 +41,13 @@ public class PlanificacionSemanaSocketController {
             @Valid @RequestBody PlanificacionSemanaRequestDTO requestDTO, @PathVariable String id) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(this.planificacionSemanServiceSocketService.updatePlanificacion(id, requestDTO));
+    }
+
+    @PreAuthorize("hasRole('USUARIO')")
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Map<String, Object>> deletePlanificacionSemana(@Valid @PathVariable String id) {
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(this.planificacionSemanServiceSocketService.deletePlanificacion(id));
     }
 }

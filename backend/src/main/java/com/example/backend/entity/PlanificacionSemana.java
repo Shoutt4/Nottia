@@ -3,7 +3,6 @@ package com.example.backend.entity;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-
 import org.hibernate.annotations.CreationTimestamp;
 
 import org.hibernate.annotations.UpdateTimestamp;
@@ -45,6 +44,9 @@ public class PlanificacionSemana {
     private Usuario usuario;
     private LocalTime horaInicio;
     private LocalTime horaFin;
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "id_espacio_compartido", nullable = true)
+    private EspacioCompartido espacioCompartido;
     @CreationTimestamp
     private LocalDateTime createAt;
     @UpdateTimestamp

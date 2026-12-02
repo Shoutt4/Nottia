@@ -2,6 +2,7 @@ package com.example.backend.service.actividades;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -26,46 +27,61 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PlanificacionSemanServiceSocketService {
 
-    private final PlanificacionSemanaRepository planificacionSemanaRepository;
-    private final PlanificacionMapper planificacionMapper;
-    private final AuthRepository authRepository;
-    private final CurrentUserService currentUserService;
-    private final ActividadRealTimeService actividadRealTimeService;
+        private final PlanificacionSemanaRepository planificacionSemanaRepository;
+        private final PlanificacionMapper planificacionMapper;
+        private final AuthRepository authRepository;
+        private final CurrentUserService currentUserService;
+        private final ActividadRealTimeService actividadRealTimeService;
 
-    public List<PlanificacionSemanaResponseDTO> saveAll(List<PlanificacionSemanaRequestDTO> requestDTO) {
+        public List<PlanificacionSemanaResponseDTO> saveAll(List<PlanificacionSemanaRequestDTO> requestDTO) {
 
-        Usuario usuario = this.authRepository.findById(currentUserService.getCurrentUserId()).orElseThrow(
-                () -> new ErrorGlobal("usuario no encontrado", 404, false));
-        List<PlanificacionSemana> planificacionSemanas = requestDTO.stream()
-                .map((r) -> {
-                    PlanificacionSemana planificacionSemana = this.planificacionMapper.toSave(r);
-                    planificacionSemana.setUsuario(usuario);
-                    return planificacionSemana;
-                }).toList();
-        List<PlanificacionSemanaResponseDTO> responseList = this.planificacionSemanaRepository
-                .saveAll(planificacionSemanas).stream().map(
-                        (p) -> this.planificacionMapper.toResponse(p))
-                .toList();
-        this.actividadRealTimeService.publicarEventoPlanificacionSemana(
-                new PlanificacionSemanaSocketRequest(UUID.randomUUID(), currentUserService.getCurrentUserId(),
-                        TipoEvento.ACTIVIDAD_CREADA,
-                        responseList, Instant.now()));
-        return responseList;
+                Usuario usuario = this.authRepository.findById(currentUserService.getCurrentUserId()).orElseThrow(
+                                () -> new ErrorGlobal("usuario no encontrado", 404, false));
+                List<PlanificacionSemana> planificacionSemanas = requestDTO.stream()
+                                .map((r) -> {
+                                        PlanificacionSemana planificacionSemana = this.planificacionMapper.toSave(r);
+                                        planificacionSemana.setUsuario(usuario);
+                                        return planificacionSemana;
+                                }).toList();
+                List<PlanificacionSemanaResponseDTO> responseList = this.planificacionSemanaRepository
+                                .saveAll(planificacionSemanas).stream().map(
+                                                (p) -> this.planificacionMapper.toResponse(p))
+                                .toList();
+                this.actividadRealTimeService.publicarEventoPlanificacionSemana(
+                                new PlanificacionSemanaSocketRequest(UUID.randomUUID(),
+                                                currentUserService.getCurrentUserId(),
+                                                TipoEvento.ACTIVIDAD_CREADA,
+                                                responseList, Instant.now()));
+                return responseList;
 
-    }
+        }
 
-    public PlanificacionSemanaResponseDTO updatePlanificacion(String idPlanificacion,
-            PlanificacionSemanaRequestDTO requestDTO) {
-        PlanificacionSemana planificacionSemana = this.planificacionSemanaRepository
-                .findByIdPlanificacionSemana(idPlanificacion).orElseThrow(
-                        () -> new ErrorGlobal("error no existe la planificacion ", 404, false));
-        planificacionSemana = this.planificacionMapper.toUpdate(requestDTO, planificacionSemana);
-        List<PlanificacionSemanaResponseDTO> planificacionSemanaResponseDTOs = List
-                .of(planificacionMapper.toResponse(planificacionSemana));
-        this.actividadRealTimeService.publicarEventoPlanificacionSemana(new PlanificacionSemanaSocketRequest(
-                UUID.randomUUID(), currentUserService.getCurrentUserId(), TipoEvento.ACTIVIDAD_ACTUALZIADA,
-                planificacionSemanaResponseDTOs, Instant.now()));
-        this.planificacionSemanaRepository.save(planificacionSemana);
-        return planificacionMapper.toResponse(planificacionSemana);
-    }
+        public PlanificacionSemanaResponseDTO updatePlanificacion(String idPlanificacion,
+                        PlanificacionSemanaRequestDTO requestDTO) {
+                PlanificacionSemana planificacionSemana = this.planificacionSemanaRepository
+                                .findByIdPlanificacionSemana(idPlanificacion).orElseThrow(
+                                                () -> new ErrorGlobal("error no existe la planificacion ", 404, false));
+                planificacionSemana = this.planificacionMapper.toUpdate(requestDTO, planificacionSemana);
+                List<PlanificacionSemanaResponseDTO> planificacionSemanaResponseDTOs = List
+                                .of(planificacionMapper.toResponse(planificacionSemana));
+                this.actividadRealTimeService.publicarEventoPlanificacionSemana(new PlanificacionSemanaSocketRequest(
+                                UUID.randomUUID(), currentUserService.getCurrentUserId(),
+                                TipoEvento.ACTIVIDAD_ACTUALZIADA,
+                                planificacionSemanaResponseDTOs, Instant.now()));
+                this.planificacionSemanaRepository.save(planificacionSemana);
+                return planificacionMapper.toResponse(planificacionSemana);
+        }
+
+        public Map<String, Object> deletePlanificacion(String idPlanificacion) {
+                if (this.planificacionSemanaRepository.existsById(idPlanificacion)) {
+                        this.planificacionSemanaRepository.deleteById(idPlanificacion);
+                        this.actividadRealTimeService.publicarEventoPlanificacionSemana(
+                                        new PlanificacionSemanaSocketRequest(
+                                                        UUID.randomUUID(), currentUserService.getCurrentUserId(),
+                                                        TipoEvento.ACTIVIDAD_ELIMINADA, null, Instant.now()));
+                        return Map.of("succes", true, "message", "planificacion eliminada correctamente");
+                } else {
+                        throw new ErrorGlobal("error no existe la planificacion ", 404, false);
+                }
+        }
 }
