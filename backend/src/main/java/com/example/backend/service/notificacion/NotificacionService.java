@@ -1,0 +1,69 @@
+package com.example.backend.service.notificacion;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import com.example.backend.dtos.notificacion.NotificacionResponseDTO;
+import com.example.backend.entity.Notificacion;
+import com.example.backend.exception.ErrorGlobal;
+import com.example.backend.mapper.notificacion.NotificacionMapper;
+import com.example.backend.repository.notificacion.NotificacionRepository;
+import com.example.backend.service.auth.CurrentUserService;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class NotificacionService {
+
+    private final NotificacionRepository notificacionRepository;
+    private final CurrentUserService currentUserService;
+    private final NotificacionMapper notificacionMapper;
+
+    public Page<NotificacionResponseDTO> getAll(Pageable page) {
+        if (this.notificacionRepository.countByUsuario_idUsuario(this.currentUserService.getCurrentUserId()) < 0) {
+            throw new ErrorGlobal("no existe ningund recordatorio", 404, false);
+        }
+        return this.notificacionRepository.findByUsuario_idUsuario(this.currentUserService.getCurrentUserId(), page)
+                .map((n) -> this.notificacionMapper.toResponse(n));
+
+    }
+
+    public Page<NotificacionResponseDTO> obtenerNotificacionesNoLeidos(Pageable page) {
+        if (this.notificacionRepository.countByUsuario_idUsuario(this.currentUserService.getCurrentUserId()) < 0) {
+            throw new ErrorGlobal("no existe ninguna notificacion leida", 40, false);
+        }
+        return this.notificacionRepository
+                .findByLeidaAndUsuario_idUsuarioIs(false, this.currentUserService.getCurrentUserId(), page)
+                .map((n) -> this.notificacionMapper.toResponse(n));
+    }
+
+    public Map<String, Object> contarCantidadLeidos() {
+
+        int res = this.notificacionRepository.countByLeidaAndUsuario_idUsuario(true,
+                this.currentUserService.getCurrentUserId());
+        if (res < 0) {
+            throw new ErrorGlobal("ninguna notificacion leida", res, false);
+        } else {
+            return Map.of("succes", true, "cantidad leidos", res);
+        }
+
+    }
+
+    @Transactional
+    public Map<String, Object> marcarLeido(UUID id) {
+        Notificacion notificacion = this.notificacionRepository
+                .findByIdAndUsuario_idUsuario(id, this.currentUserService.getCurrentUserId())
+                .orElseThrow(() -> new ErrorGlobal("ERROR NO EXISTE USUARIO", 404, false));
+        notificacion.marcarComoLeido();
+
+        return Map.of("succes", true, "message", "notificacion marcado como leido");
+    }
+}

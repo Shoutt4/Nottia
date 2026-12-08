@@ -43,4 +43,8 @@ public class Notificacion {
     private LocalDateTime createAt;
     @UpdateTimestamp
     private LocalDateTime updateAt;
+
+    public void marcarComoLeido() {
+        this.leida = true;
+    }
 }
