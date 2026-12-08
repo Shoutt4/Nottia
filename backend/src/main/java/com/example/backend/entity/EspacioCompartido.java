@@ -2,6 +2,9 @@ package com.example.backend.entity;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -22,6 +25,8 @@ public class EspacioCompartido {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String idEspacioCompartido;
     private String nombre;
+    @CreationTimestamp
     private LocalDateTime createAt;
+    @UpdateTimestamp
     private LocalDateTime updateAt;
 }

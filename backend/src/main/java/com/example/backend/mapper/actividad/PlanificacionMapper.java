@@ -30,6 +30,7 @@ public interface PlanificacionMapper {
     @Mapping(target = "horaFin", source = "horaFin")
     @Mapping(target = "createAt", ignore = true)
     @Mapping(target = "updateAt", ignore = true)
+    @Mapping(target = "espacioCompartido", ignore = true)
     PlanificacionSemana toSave(PlanificacionSemanaRequestDTO requestDTO);
 
     @Mapping(target = "idPlanificacionSemana", ignore = true)

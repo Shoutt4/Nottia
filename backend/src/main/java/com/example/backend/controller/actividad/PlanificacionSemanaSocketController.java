@@ -28,26 +28,29 @@ public class PlanificacionSemanaSocketController {
     private final PlanificacionSemanServiceSocketService planificacionSemanServiceSocketService;
 
     @PreAuthorize("hasRole('USUARIO')")
-    @PostMapping("/save")
+    @PostMapping("/save/{id}")
     public ResponseEntity<List<PlanificacionSemanaResponseDTO>> toSavePlanificacion(
-            @Valid @RequestBody List<PlanificacionSemanaRequestDTO> requestDTOs) {
+            @Valid @RequestBody List<PlanificacionSemanaRequestDTO> requestDTOs,
+            @PathVariable String id) {
         return ResponseEntity.status(
-                HttpStatus.CREATED).body(this.planificacionSemanServiceSocketService.saveAll(requestDTOs));
+                HttpStatus.CREATED).body(this.planificacionSemanServiceSocketService.saveAll(requestDTOs, id));
     }
 
     @PreAuthorize("hasRole('USUARIO')")
-    @PutMapping("/update/{id}")
+    @PutMapping("/update/{id}/{espacio}")
     public ResponseEntity<PlanificacionSemanaResponseDTO> updatePlanificacionSemana(
-            @Valid @RequestBody PlanificacionSemanaRequestDTO requestDTO, @PathVariable String id) {
+            @Valid @RequestBody PlanificacionSemanaRequestDTO requestDTO, @PathVariable String id,
+            @PathVariable String espacio) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(this.planificacionSemanServiceSocketService.updatePlanificacion(id, requestDTO));
+                .body(this.planificacionSemanServiceSocketService.updatePlanificacion(id, requestDTO, espacio));
     }
 
     @PreAuthorize("hasRole('USUARIO')")
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Map<String, Object>> deletePlanificacionSemana(@Valid @PathVariable String id) {
+    @DeleteMapping("/delete/{id}/{idEspacio}")
+    public ResponseEntity<Map<String, Object>> deletePlanificacionSemana(@Valid @PathVariable String id,
+            @PathVariable String idEspacio) {
 
         return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(this.planificacionSemanServiceSocketService.deletePlanificacion(id));
+                .body(this.planificacionSemanServiceSocketService.deletePlanificacion(id, idEspacio));
     }
 }

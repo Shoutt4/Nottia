@@ -2,7 +2,6 @@ package com.example.backend.dtos.actividades;
 
 import java.time.LocalTime;
 
-
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import lombok.AllArgsConstructor;
