@@ -4,15 +4,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.example.backend.dtos.notificacion.NotificacionRequestDTO;
 import com.example.backend.dtos.notificacion.NotificacionResponseDTO;
+import com.example.backend.dtos.websockets.NotificacionEventoCreate;
 import com.example.backend.entity.Notificacion;
+import com.example.backend.entity.Usuario;
 import com.example.backend.exception.ErrorGlobal;
 import com.example.backend.mapper.notificacion.NotificacionMapper;
+import com.example.backend.repository.auth.AuthRepository;
 import com.example.backend.repository.notificacion.NotificacionRepository;
 import com.example.backend.service.auth.CurrentUserService;
 
@@ -26,6 +31,8 @@ public class NotificacionService {
     private final NotificacionRepository notificacionRepository;
     private final CurrentUserService currentUserService;
     private final NotificacionMapper notificacionMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
+    private final AuthRepository authRepository;
 
     public Page<NotificacionResponseDTO> getAll(Pageable page) {
         if (this.notificacionRepository.countByUsuario_idUsuario(this.currentUserService.getCurrentUserId()) < 0) {
@@ -65,5 +72,17 @@ public class NotificacionService {
         notificacion.marcarComoLeido();
 
         return Map.of("succes", true, "message", "notificacion marcado como leido");
+    }
+
+    public NotificacionResponseDTO createNotificacion(NotificacionRequestDTO requestDTO) {
+        Notificacion notificacion = this.notificacionMapper.toSave(requestDTO);
+        Usuario usuario = this.authRepository.findById(this.currentUserService.getCurrentUserId()).orElseThrow(
+                () -> new ErrorGlobal("usuario no encontrado", 404, false));
+        notificacion.setUsuario(usuario);
+        NotificacionResponseDTO responseDTO = this.notificacionMapper
+                .toResponse(this.notificacionRepository.save(notificacion));
+        this.applicationEventPublisher.publishEvent(
+                new NotificacionEventoCreate(this.currentUserService.getCurrentUserId(), responseDTO));
+        return responseDTO;
     }
 }

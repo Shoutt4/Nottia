@@ -1,161 +1,359 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Prueba WebSocket STOMP + SockJS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prueba de Notificaciones - Nottia</title>
+
   <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: Arial, sans-serif;
       background: #0f172a;
       color: #e2e8f0;
       margin: 24px;
     }
-    .box {
-      max-width: 760px;
-      background: #1e293b;
-      padding: 20px;
-      border-radius: 10px;
-      border: 1px solid #334155;
+
+    .container {
+      max-width: 850px;
+      margin: auto;
     }
+
+    .box {
+      background: #1e293b;
+      padding: 22px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      margin-bottom: 18px;
+    }
+
+    h2, h3 {
+      margin-top: 0;
+    }
+
     label {
       display: block;
-      margin-top: 12px;
-      margin-bottom: 4px;
+      margin-top: 14px;
+      margin-bottom: 6px;
       font-size: 14px;
       color: #94a3b8;
     }
-    input, button {
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      font-size: 14px;
-    }
+
     input {
       width: 100%;
-      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
       background: #0f172a;
       color: #f8fafc;
+      font-size: 14px;
     }
+
     button {
-      margin-top: 12px;
+      margin-top: 16px;
       margin-right: 8px;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: none;
       cursor: pointer;
       background: #2563eb;
       color: white;
-      border: none;
+      font-weight: bold;
     }
-    button:hover { background: #1d4ed8; }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .disconnect {
+      background: #dc2626;
+    }
+
+    .disconnect:hover {
+      background: #b91c1c;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      background: #475569;
+      margin-bottom: 12px;
+    }
+
+    .connected {
+      background: #166534;
+    }
+
+    .disconnected {
+      background: #991b1b;
+    }
+
+    .notification {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-left: 4px solid #2563eb;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .notification h4 {
+      margin: 0 0 8px;
+    }
+
+    .notification p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
     pre {
-      margin-top: 16px;
       background: #020617;
       padding: 14px;
       border-radius: 8px;
-      min-height: 220px;
-      max-height: 420px;
+      min-height: 180px;
+      max-height: 350px;
       overflow-y: auto;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
       border: 1px solid #1e293b;
+      font-size: 13px;
+    }
+
+    .empty {
+      color: #64748b;
+      font-size: 14px;
     }
   </style>
 </head>
+
 <body>
+
+<div class="container">
+
   <div class="box">
-    <h2>Prueba STOMP + SockJS (Actividades)</h2>
+    <h2>Notificaciones en tiempo real - Nottia</h2>
 
-    <label for="idEspacio">ID Espacio</label>
-    <input id="idEspacio" type="text" value="7c2b1e2a-1c50-4a42-9a23-31a05a912a01" />
-
-    <label for="token">JWT Token opcional (déjalo vacío si no se exige en STOMP)</label>
-    <input id="token" type="text" placeholder="Bearer eyJ... o solo eyJ..." />
-
-    <div>
-      <button id="btnConnect">Conectar y Suscribir</button>
-      <button id="btnDisconnect">Desconectar</button>
-      <button id="btnTestSend">Enviar prueba a /app/prueba</button>
+    <div id="status" class="status disconnected">
+      Desconectado
     </div>
 
+    <label for="token">JWT Token</label>
+    <input
+      id="token"
+      type="text"
+      placeholder="Pega tu JWT aquí"
+    />
+
+    <div>
+      <button id="btnConnect">
+        Conectar y suscribir
+      </button>
+
+      <button id="btnDisconnect" class="disconnect" disabled>
+        Desconectar
+      </button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Notificaciones recibidas</h3>
+
+    <div id="notifications">
+      <p class="empty">
+        Todavía no has recibido notificaciones.
+      </p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Registro de conexión</h3>
     <pre id="log"></pre>
   </div>
 
-  <script>
-    const logEl = document.getElementById('log');
-    const idEspacioInput = document.getElementById('idEspacio');
-    const tokenInput = document.getElementById('token');
+</div>
 
-    let stompClient = null;
+<script>
+  const logEl = document.getElementById("log");
+  const statusEl = document.getElementById("status");
+  const notificationsEl = document.getElementById("notifications");
 
-    function log(msg, data = null) {
-      const time = new Date().toLocaleTimeString();
-      const extra = data ? '\n' + JSON.stringify(data, null, 2) : '';
-      logEl.textContent += `[${time}] ${msg}${extra}\n\n`;
-      logEl.scrollTop = logEl.scrollHeight;
+  const tokenInput = document.getElementById("token");
+  const btnConnect = document.getElementById("btnConnect");
+  const btnDisconnect = document.getElementById("btnDisconnect");
+
+  let stompClient = null;
+
+  const DESTINATION = "/user/queue/notificaciones";
+
+  function log(message, data = null) {
+    const time = new Date().toLocaleTimeString();
+
+    const extra = data
+      ? "\n" + JSON.stringify(data, null, 2)
+      : "";
+
+    logEl.textContent += `[${time}] ${message}${extra}\n\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function updateStatus(connected) {
+    statusEl.textContent = connected
+      ? "Conectado"
+      : "Desconectado";
+
+    statusEl.className = connected
+      ? "status connected"
+      : "status disconnected";
+
+    btnConnect.disabled = connected;
+    btnDisconnect.disabled = !connected;
+  }
+
+  function buildAuthHeaders() {
+    const raw = tokenInput.value.trim();
+
+    if (!raw) {
+      return {};
     }
 
-    function buildAuthHeaders() {
-      const raw = tokenInput.value.trim();
-      if (!raw) return {};
-      const bearer = raw.toLowerCase().startsWith('bearer ') ? raw : `Bearer ${raw}`;
-      return { Authorization: bearer };
+    const bearer = raw.toLowerCase().startsWith("bearer ")
+      ? raw
+      : `Bearer ${raw}`;
+
+    return {
+      Authorization: bearer
+    };
+  }
+
+  function mostrarNotificacion(notificacion) {
+    const empty = notificationsEl.querySelector(".empty");
+
+    if (empty) {
+      empty.remove();
     }
 
-    document.getElementById('btnConnect').addEventListener('click', () => {
-      if (stompClient && stompClient.active) {
-        log('Ya hay una conexión activa.');
-        return;
-      }
+    const card = document.createElement("div");
+    card.className = "notification";
 
-      const idEspacio = idEspacioInput.value.trim();
-      const topic = `/topic/planificacion/${idEspacio}`;
+    const title = document.createElement("h4");
+    title.textContent = notificacion.titulo || "Sin título";
 
-      stompClient = new StompJs.Client({
-        webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
-        connectHeaders: buildAuthHeaders(),
-        reconnectDelay: 5000,
-        onConnect: () => {
-          log(`Conectado vía SockJS + STOMP. Suscribiendo a: ${topic}`);
-          stompClient.subscribe(topic, (message) => {
+    const type = document.createElement("p");
+    type.textContent = `Tipo: ${notificacion.tipo || "No especificado"}`;
+
+    const read = document.createElement("p");
+    read.textContent = `Leída: ${notificacion.leida ? "Sí" : "No"}`;
+
+    const date = document.createElement("p");
+    date.textContent = `Fecha: ${notificacion.createAt || "No especificada"}`;
+
+    card.append(title, type, read, date);
+
+    notificationsEl.prepend(card);
+  }
+
+  btnConnect.addEventListener("click", () => {
+    if (stompClient && stompClient.active) {
+      log("Ya existe una conexión activa.");
+      return;
+    }
+
+    log("Iniciando conexión con el servidor...");
+
+    stompClient = new StompJs.Client({
+      webSocketFactory: () => new SockJS("http://localhost:8080/ws"),
+
+      connectHeaders: buildAuthHeaders(),
+
+      reconnectDelay: 5000,
+
+      debug: (message) => {
+        console.log("[STOMP]", message);
+      },
+
+      onConnect: () => {
+        log("Conexión STOMP establecida.");
+
+        log(`Suscribiendo a: ${DESTINATION}`);
+
+        stompClient.subscribe(
+          DESTINATION,
+          (message) => {
             try {
-              log(`Evento recibido en ${topic}:`, JSON.parse(message.body));
-            } catch {
-              log(`Mensaje recibido en ${topic}: ${message.body}`);
+              const notificacion = JSON.parse(message.body);
+
+              log("Nueva notificación recibida:", notificacion);
+
+              mostrarNotificacion(notificacion);
+
+            } catch (error) {
+              log("Error procesando la notificación:", message.body);
             }
-          });
-        },
-        onStompError: (frame) => {
-          log(`Error STOMP: ${frame.headers['message'] || 'sin mensaje'}`, frame.body);
-        },
-        onWebSocketError: (err) => {
-          log('Error de WebSocket/SockJS', err);
-        },
-        onDisconnect: () => {
-          log('Desconectado.');
-        }
-      });
+          }
+        );
 
-      stompClient.activate();
-      log('Iniciando conexión...');
-    });
+        updateStatus(true);
 
-    document.getElementById('btnDisconnect').addEventListener('click', async () => {
-      if (stompClient) {
-        await stompClient.deactivate();
-        stompClient = null;
+        log("Suscripción realizada correctamente.");
+      },
+
+      onStompError: (frame) => {
+        log(
+          "Error STOMP: " +
+          (frame.headers.message || "Sin mensaje"),
+          frame.body
+        );
+      },
+
+      onWebSocketError: (error) => {
+        log("Error en WebSocket/SockJS.", String(error));
+      },
+
+      onWebSocketClose: (event) => {
+        log("Conexión WebSocket cerrada.", {
+          code: event.code,
+          reason: event.reason
+        });
+
+        updateStatus(false);
+      },
+
+      onDisconnect: () => {
+        log("Cliente STOMP desconectado.");
+        updateStatus(false);
       }
     });
 
-    document.getElementById('btnTestSend').addEventListener('click', () => {
-      if (!stompClient || !stompClient.connected) {
-        log('Conéctate primero antes de enviar.');
-        return;
-      }
-      stompClient.publish({
-        destination: '/app/prueba',
-        body: JSON.stringify({ contenido: 'hola desde HTML' })
-      });
-      log('Enviado mensaje de prueba a /app/prueba');
-    });
-  </script>
+    stompClient.activate();
+  });
+
+  btnDisconnect.addEventListener("click", async () => {
+    if (stompClient) {
+      await stompClient.deactivate();
+
+      stompClient = null;
+
+      updateStatus(false);
+
+      log("Desconexión solicitada.");
+    }
+  });
+</script>
+
 </body>
 </html>

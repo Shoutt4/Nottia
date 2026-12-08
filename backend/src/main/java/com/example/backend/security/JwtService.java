@@ -59,4 +59,13 @@ public class JwtService {
                 .get("id_usuario", String.class);
 
     }
+
+    public String getIdUsuarioFromToken(String token) {
+        return Jwts.parser()
+                .verifyWith(getSignigkey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("id_usuario", String.class);
+    }
 }
