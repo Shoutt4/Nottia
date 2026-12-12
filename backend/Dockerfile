@@ -1,29 +1,8 @@
-
-# ==========================================
-# ETAPA 1: COMPILACIÓN
-# ==========================================
-FROM maven:3.10.0-eclipse-temurin-25 AS build
-
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
-COPY pom.xml .
+COPY /target/backend-0.0.1-SNAPSHOT.jar app.jar
 
-RUN mvn dependency:go-offline
+EXPOSE 8080
 
-COPY src ./src
-
-RUN mvn clean package -DskipTests
-
-
-# ==========================================
-# ETAPA 2: EJECUCIÓN
-# ==========================================
-FROM eclipse-temurin:25-jre-noble
-
-WORKDIR /app
-
-COPY --from=build /app/target/*.jar app.jar
-
-EXPOSE 10000
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT [ "java","-jar","app.jar" ]

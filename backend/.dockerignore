@@ -1,6 +1,9 @@
-target/
-.git/
+.git
 .gitignore
-.idea/
-.vscode/
+.idea
+.vscode
+target/*
+!target/backend-0.0.1-SNAPSHOT.jar
 *.log
+.env
+

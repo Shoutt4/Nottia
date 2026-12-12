@@ -71,18 +71,26 @@ public class NotificacionService {
                 .orElseThrow(() -> new ErrorGlobal("ERROR NO EXISTE USUARIO", 404, false));
         notificacion.marcarComoLeido();
 
+        this.applicationEventPublisher.publishEvent(
+                new NotificacionEventoCreate(this.currentUserService.getCurrentUserId(),
+                        this.notificacionMapper.toResponse(notificacion)));
         return Map.of("succes", true, "message", "notificacion marcado como leido");
     }
 
+    @Transactional
     public NotificacionResponseDTO createNotificacion(NotificacionRequestDTO requestDTO) {
         Notificacion notificacion = this.notificacionMapper.toSave(requestDTO);
         Usuario usuario = this.authRepository.findById(this.currentUserService.getCurrentUserId()).orElseThrow(
                 () -> new ErrorGlobal("usuario no encontrado", 404, false));
         notificacion.setUsuario(usuario);
+
         NotificacionResponseDTO responseDTO = this.notificacionMapper
                 .toResponse(this.notificacionRepository.save(notificacion));
+
+        System.out.println("========== ANTES DE PUBLICAR EVENTO ==========");
         this.applicationEventPublisher.publishEvent(
                 new NotificacionEventoCreate(this.currentUserService.getCurrentUserId(), responseDTO));
+        System.out.println("========== EVENTO PUBLICADO ==========");
         return responseDTO;
     }
 }

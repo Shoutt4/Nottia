@@ -17,7 +17,14 @@ public class NotificacionEventListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void createEvento(NotificacionEventoCreate eventoCreate) {
-        notificacionWebSocketService.enviarNotificacion(eventoCreate.idUsuario(),
+
+        System.out.println("========== EVENTO RECIBIDO ==========");
+        System.out.println("Usuario: " + eventoCreate.idUsuario());
+        System.out.println("Notificación: " + eventoCreate.notificacionResponseDTO());
+        notificacionWebSocketService.enviarNotificacion(
                 eventoCreate.notificacionResponseDTO());
+
+        System.out.println("========== EVENTO PROCESADO ==========");
     }
+
 }

@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -204,7 +204,11 @@
     const time = new Date().toLocaleTimeString();
 
     const extra = data
-      ? "\n" + JSON.stringify(data, null, 2)
+      ? "\n" + (
+          typeof data === "string"
+            ? data
+            : JSON.stringify(data, null, 2)
+        )
       : "";
 
     logEl.textContent += `[${time}] ${message}${extra}\n\n`;
@@ -294,7 +298,11 @@
         stompClient.subscribe(
           DESTINATION,
           (message) => {
+            // Mostrar el mensaje original recibido
+            log("MENSAJE RECIBIDO:", message.body);
+
             try {
+              // Intentar interpretar el mensaje como JSON
               const notificacion = JSON.parse(message.body);
 
               log("Nueva notificación recibida:", notificacion);
@@ -302,7 +310,8 @@
               mostrarNotificacion(notificacion);
 
             } catch (error) {
-              log("Error procesando la notificación:", message.body);
+              // Si no es JSON, mostrarlo como texto plano
+              log("El mensaje recibido es texto plano:", message.body);
             }
           }
         );
@@ -357,3 +366,4 @@
 
 </body>
 </html>
+```
