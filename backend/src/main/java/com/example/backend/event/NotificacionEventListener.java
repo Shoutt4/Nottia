@@ -4,7 +4,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import com.example.backend.dtos.notificacion.MarcarLeidoAllDTO;
 import com.example.backend.dtos.websockets.NotificacionEventoCreate;
+import com.example.backend.service.notificacion.NotificacionService;
 import com.example.backend.service.websocket.NotificacionWebSocketService;
 
 import lombok.RequiredArgsConstructor;
@@ -15,16 +17,29 @@ public class NotificacionEventListener {
 
     private final NotificacionWebSocketService notificacionWebSocketService;
 
+    private  final NotificacionService notificacionService ;
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void createEvento(NotificacionEventoCreate eventoCreate) {
-
-        System.out.println("========== EVENTO RECIBIDO ==========");
-        System.out.println("Usuario: " + eventoCreate.idUsuario());
-        System.out.println("Notificación: " + eventoCreate.notificacionResponseDTO());
         notificacionWebSocketService.enviarNotificacion(
                 eventoCreate.notificacionResponseDTO());
 
-        System.out.println("========== EVENTO PROCESADO ==========");
+        notificacionWebSocketService.enviarContador(eventoCreate.idUsuario(),(int) this.notificacionService.countByNoLeidos().get("no leidos"));
+       
     }
 
+    @TransactionalEventListener(phase =TransactionPhase.AFTER_COMMIT)
+    public  void notifiacaionUpdate(NotificacionEventoCreate eventoCreate){
+        this.notificacionWebSocketService.enviarNotificacion(
+            eventoCreate.notificacionResponseDTO()
+        );
+
+        this.notificacionWebSocketService.enviarContador(eventoCreate.idUsuario(), (int) this.notificacionService.countByNoLeidos().get("no leidos"));
+    }
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void marcarTodoLeidos(MarcarLeidoAllDTO marcarLeidoAllDTO){
+        this.notificacionWebSocketService.marcarTodosComoLeido(marcarLeidoAllDTO.idUsuario());   
+        this.notificacionWebSocketService.enviarContador(marcarLeidoAllDTO.idUsuario(),
+        (int) this.notificacionService.countByNoLeidos().get("no leidos")
+      );
+    }
 }

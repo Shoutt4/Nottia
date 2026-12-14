@@ -57,4 +57,18 @@ public class NotificacionController {
     public ResponseEntity<Map<String, Object>> marcarLeido(@Valid @PathVariable UUID id) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(this.notificacionService.marcarLeido(id));
     }
+
+    @PreAuthorize("hasRole('USUARIO')")
+    @GetMapping("/count/no-leidos")
+    public  ResponseEntity<Map<String,Object>> countNoLeidos(){
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(this
+            .notificacionService.countByNoLeidos()
+        );
+    }
+
+    @PreAuthorize("hasRole('USUARIO')")
+    @PatchMapping("/update/all/no-leidos")
+    public ResponseEntity<Map<String,Object>> updateAllNoLeidos(){
+        return  ResponseEntity.status(HttpStatus.ACCEPTED).body(this.notificacionService.marcarTodosLeido());
+    }
 }

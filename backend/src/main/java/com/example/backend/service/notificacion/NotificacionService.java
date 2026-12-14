@@ -1,15 +1,17 @@
 package com.example.backend.service.notificacion;
 
-import java.util.List;
+
 import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.backend.dtos.notificacion.MarcarLeidoAllDTO;
 import com.example.backend.dtos.notificacion.NotificacionRequestDTO;
 import com.example.backend.dtos.notificacion.NotificacionResponseDTO;
 import com.example.backend.dtos.websockets.NotificacionEventoCreate;
@@ -21,7 +23,7 @@ import com.example.backend.repository.auth.AuthRepository;
 import com.example.backend.repository.notificacion.NotificacionRepository;
 import com.example.backend.service.auth.CurrentUserService;
 
-import jakarta.transaction.Transactional;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -69,6 +71,10 @@ public class NotificacionService {
         Notificacion notificacion = this.notificacionRepository
                 .findByIdAndUsuario_idUsuario(id, this.currentUserService.getCurrentUserId())
                 .orElseThrow(() -> new ErrorGlobal("ERROR NO EXISTE USUARIO", 404, false));
+        if (Boolean.TRUE.equals(notificacion.isLeida())) {
+            throw new ErrorGlobal("notificacion  ya mancado como leido", 404, false);
+        }
+        
         notificacion.marcarComoLeido();
 
         this.applicationEventPublisher.publishEvent(
@@ -92,5 +98,30 @@ public class NotificacionService {
                 new NotificacionEventoCreate(this.currentUserService.getCurrentUserId(), responseDTO));
         System.out.println("========== EVENTO PUBLICADO ==========");
         return responseDTO;
+    }
+
+    @Transactional(readOnly = true)
+    public  Map<String,Object> countByNoLeidos(){
+        int res = this.notificacionRepository.countByLeidaFalseAndUsuario_idUsuario(this.currentUserService.getCurrentUserId());
+        if (res > 0 ) {
+            return  Map.of(
+                "sucses", true, "no leidos", res);
+        }else{
+            throw new ErrorGlobal("no existe ningun nuevo mensaje ", 404,false);
+        }
+    }
+
+    @Transactional 
+
+    public Map<String,Object> marcarTodosLeido(){
+        int cantidadModificados = this.notificacionRepository.marcarLedioAll(this.currentUserService.getCurrentUserId());
+        if (cantidadModificados >0 && cantidadModificados!=0) {
+            this.applicationEventPublisher.publishEvent(
+                new MarcarLeidoAllDTO(this.currentUserService.getCurrentUserId())
+            );
+            return Map.of("succes", true, "cantidad afectados", cantidadModificados);
+        }else{
+            throw new ErrorGlobal("no existe ninguna notificacion nueva sin leer ", 404, false);
+        }
     }
 }
