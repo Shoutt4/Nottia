@@ -1,5 +1,7 @@
 package com.example.backend.service.websocket;
 
+import java.util.UUID;
+
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,13 @@ public class NotificacionWebSocketService {
     public  void  marcarTodosComoLeido(String idUsuario){
         this.simpMessagingTemplate.convertAndSendToUser
         (idUsuario,"/queue/notificaciones/marcar-all",true );
+    }
+
+    public  void eliminarNotificacionSocket(String idUsuario,UUID idNotificacion){
+        this.simpMessagingTemplate.convertAndSendToUser(
+            idUsuario, 
+            "/queue/notificaciones", 
+            idNotificacion);
     }
 
 }

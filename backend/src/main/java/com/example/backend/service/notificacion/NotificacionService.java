@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.dtos.notificacion.MarcarLeidoAllDTO;
+import com.example.backend.dtos.notificacion.NotificacionEventoEliminar;
 import com.example.backend.dtos.notificacion.NotificacionRequestDTO;
 import com.example.backend.dtos.notificacion.NotificacionResponseDTO;
 import com.example.backend.dtos.websockets.NotificacionEventoCreate;
@@ -124,4 +125,16 @@ public class NotificacionService {
             throw new ErrorGlobal("no existe ninguna notificacion nueva sin leer ", 404, false);
         }
     }
+
+    @Transactional
+    public Map<String , Object> eliminarNotificacion(UUID idNotificacion){
+        Notificacion notificacion = this.notificacionRepository.findByIdAndUsuario_idUsuario(idNotificacion, this.currentUserService.getCurrentUserId())
+                                        .orElseThrow(()-> new ErrorGlobal("error notificacion no encotrada", 404, false));
+                                        this.notificacionRepository.delete(notificacion);
+                                        this.applicationEventPublisher.publishEvent(
+                                            new NotificacionEventoEliminar(this.currentUserService.getCurrentUserId(), idNotificacion)
+                                        );
+        return  Map.of("succes", true, "message", "notificacion eliminada");
+    }
+
 }

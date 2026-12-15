@@ -5,6 +5,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.example.backend.dtos.notificacion.MarcarLeidoAllDTO;
+import com.example.backend.dtos.notificacion.NotificacionEventoEliminar;
 import com.example.backend.dtos.websockets.NotificacionEventoCreate;
 import com.example.backend.service.notificacion.NotificacionService;
 import com.example.backend.service.websocket.NotificacionWebSocketService;
@@ -41,5 +42,14 @@ public class NotificacionEventListener {
         this.notificacionWebSocketService.enviarContador(marcarLeidoAllDTO.idUsuario(),
         (int) this.notificacionService.countByNoLeidos().get("no leidos")
       );
+    }
+    @TransactionalEventListener(phase =TransactionPhase.AFTER_COMMIT)
+    public  void  eliminarNotificacion(NotificacionEventoEliminar notificacionEventoEliminar){
+    
+        this.notificacionWebSocketService.eliminarNotificacionSocket(
+            notificacionEventoEliminar.idUsuario() ,notificacionEventoEliminar.idNotificacion()
+        );
+        this.notificacionWebSocketService.enviarContador(notificacionEventoEliminar.idUsuario(),
+        (int)this.notificacionService.countByNoLeidos().get("no leidos"));
     }
 }
